@@ -8,3 +8,23 @@ class MemberProfile:
         
     def __repr__(self):
         return f"MemberProfile(member_id={self.member_id})"
+
+class MemberHistory():
+    def __init__(self, profile, rows):
+        self.profile = profile
+        self._rows = rows
+
+    def __len__(self):
+        return len(self._rows)
+
+    @property
+    def last_date(self):
+        return self._rows["PostedDate"].max()
+
+    def up_to(self, origin):
+        a = self._rows[self._rows["PostedDate"] <= origin]
+        return MemberHistory(self.profile, rows=a)
+
+        
+
+        
