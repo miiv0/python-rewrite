@@ -45,7 +45,7 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 ### Database layer (Days 22 to 26)
 
 ## Now
-**Tue Dec 22:** 2e done. Next: fix the workbook dates, commit, then Block A (recurring detection).
+**Tue Dec 22:** 2e done, 17/17 tests pass. Next: commit the restored workbook, then Block A (recurring detection).
 
 ## Session log
 - **Dec 22:** created this file. Done so far: Step 1, 2b, 2c (last commit `00d496e`). 2e done: `load_ledger` written by me, 16/17 tests pass. The 17th fails only because `members_ledger.xlsx` was re-saved at 5:38 PM with dates as text; it passes on the original copy. `LEDGER_PATH` now lives in `settings.py`.
@@ -55,4 +55,5 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 - What does "normalize the account name" mean? Work it out after the drop test passes.
 
 ## Decisions
+- **Dec 22:** Don't open and save `members_ledger.xlsx` in Excel or Numbers: a re-save turned every PostedDate into text. The original is `../python-finance/data/members_ledger.xlsx` (123 KB).
 - **Dec 22:** `members_ledger.xlsx` is fake data, so tests read it directly (no temp workbooks). It lives in the project root. Real numbers: 2390 Ledger rows, members A to E, accounts CHK and SAV, 0 blank MemberIDs.
