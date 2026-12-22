@@ -1,6 +1,7 @@
 import pandas as pd
 
-from ledger import MemberHistory, MemberProfile
+from ledger import MemberHistory, MemberProfile, load_ledger
+from settings import LEDGER_PATH
 
 
 def test_profile_uses_defaults():
@@ -76,3 +77,38 @@ def test_up_to_leaves_original_unchanged():
     history.up_to(pd.Timestamp("2026-01-15"))
     assert len(history) == 4
     assert history.last_date == pd.Timestamp("2026-01-26")
+
+
+def real_ledger():
+    return load_ledger(LEDGER_PATH)
+
+
+def test_load_ledger_reads_every_transaction():
+    assert len(real_ledger()) == 2390
+
+
+def test_load_ledger_keeps_all_columns():
+    assert list(real_ledger().columns) == [
+        "TxnID", "MemberID", "Account", "PostedDate", "Description",
+        "Category", "Channel", "Amount", "RunningBalance",
+    ]
+
+
+def test_load_ledger_has_five_members():
+    assert sorted(real_ledger()["MemberID"].unique()) == ["A", "B", "C", "D", "E"]
+
+
+def test_load_ledger_has_no_missing_member_id():
+    assert not real_ledger()["MemberID"].isna().any()
+
+
+def test_load_ledger_accounts_are_uppercase():
+    assert set(real_ledger()["Account"]) == {"CHK", "SAV"}
+
+
+def test_load_ledger_first_row_matches_workbook():
+    first = real_ledger().iloc[0]
+    assert first["TxnID"] == "A-000001"
+    assert first["PostedDate"] == pd.Timestamp("2025-10-28")
+    assert first["Amount"] == -38.22
+    assert first["RunningBalance"] == 481.78

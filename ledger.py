@@ -1,3 +1,7 @@
+import pandas as pd
+
+sheet_name = "Ledger"
+
 class MemberProfile:
     def __init__(self, member_id, courtesy_pay=False, overdraft_fee=35, max_fees_per_day=3, min_item_fee=15):
         self.member_id = member_id
@@ -25,6 +29,8 @@ class MemberHistory():
         a = self._rows[self._rows["PostedDate"] <= origin]
         return MemberHistory(self.profile, rows=a)
 
-        
-
+def load_ledger(path):
+    ledger = pd.read_excel(path, sheet_name="Ledger").dropna(subset=["MemberID"])
+    ledger["Account"] = ledger["Account"].str.upper()
+    return ledger
         
