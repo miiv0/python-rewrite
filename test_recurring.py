@@ -1,7 +1,7 @@
 import pandas as pd
 
 from ledger import MemberHistory, MemberProfile
-from recurring import RecurringItem, detect, find_candidates
+from recurring import FutureEvent, RecurringItem, detect, find_candidates, project
 
 
 def history_from(transactions, account="CHK"):
@@ -208,3 +208,86 @@ def test_detect_finds_several_items():
     )
     found = {item.description: item.cadence for item in detect(history)}
     assert found == {"PAYCHECK": "biweekly", "KROGER": "weekly", "RENT": "monthly"}
+
+
+def item(description, kind, cadence, day_of_month, amount, last_seen):
+    period = {"weekly": 7, "biweekly": 14, "monthly": 30}[cadence]
+    return RecurringItem(description, kind, cadence, period, day_of_month, amount, 4, pd.Timestamp(last_seen))
+
+
+def dates(events):
+    return [str(event.date.date()) for event in events]
+
+
+def test_future_event_holds_values():
+    event = FutureEvent(day=15, date=pd.Timestamp("2026-05-01"), description="RENT", kind="bill", amount=-1100.0)
+    assert event.day == 15
+    assert event.date == pd.Timestamp("2026-05-01")
+    assert event.description == "RENT"
+    assert event.kind == "bill"
+    assert event.amount == -1100.0
+
+
+def test_future_event_repr_shows_description_and_date():
+    event = FutureEvent(15, pd.Timestamp("2026-05-01"), "RENT", "bill", -1100.0)
+    assert "RENT" in repr(event)
+    assert "2026-05-01" in repr(event)
+
+
+def test_project_nothing_gives_nothing():
+    assert project([], pd.Timestamp("2026-04-15"), 30) == []
+
+
+def test_project_monthly_bill():
+    rent = item("RENT", "bill", "monthly", 1, -1100.0, "2026-04-01")
+    events = project([rent], pd.Timestamp("2026-04-15"), 60)
+    assert dates(events) == ["2026-05-01", "2026-06-01"]
+    assert [event.day for event in events] == [15, 46]
+    assert events[0].description == "RENT"
+    assert events[0].kind == "bill"
+    assert events[0].amount == -1100.0
+
+
+def test_project_monthly_uses_last_day_of_short_month():
+    bill = item("CARD", "bill", "monthly", 31, -50.0, "2026-01-31")
+    events = project([bill], pd.Timestamp("2026-01-31"), 30)
+    assert dates(events) == ["2026-02-28"]
+
+
+def test_project_monthly_payday_moves_back_off_weekend():
+    pay = item("SALARY", "income", "monthly", 15, 3000.0, "2026-01-15")
+    events = project([pay], pd.Timestamp("2026-02-01"), 30)
+    assert dates(events) == ["2026-02-13"]
+
+
+def test_project_monthly_bill_stays_on_weekend():
+    bill = item("GYM", "bill", "monthly", 15, -25.0, "2026-01-15")
+    events = project([bill], pd.Timestamp("2026-02-01"), 30)
+    assert dates(events) == ["2026-02-15"]
+
+
+def test_project_weekly_steps_from_last_seen():
+    groceries = item("KROGER", "bill", "weekly", 0, -40.0, "2026-03-02")
+    events = project([groceries], pd.Timestamp("2026-03-04"), 14)
+    assert dates(events) == ["2026-03-09", "2026-03-16"]
+
+
+def test_project_biweekly_steps_from_last_seen():
+    pay = item("PAYCHECK", "income", "biweekly", 0, 1500.0, "2026-02-27")
+    events = project([pay], pd.Timestamp("2026-03-01"), 30)
+    assert dates(events) == ["2026-03-13", "2026-03-27"]
+
+
+def test_project_includes_last_day_but_not_origin():
+    groceries = item("KROGER", "bill", "weekly", 0, -40.0, "2026-03-04")
+    events = project([groceries], pd.Timestamp("2026-03-04"), 7)
+    assert dates(events) == ["2026-03-11"]
+    assert events[0].day == 6
+
+
+def test_project_sorts_by_day_then_income_first():
+    rent = item("RENT", "bill", "monthly", 1, -1100.0, "2026-05-01")
+    pay = item("SALARY", "income", "monthly", 1, 2000.0, "2026-05-01")
+    groceries = item("KROGER", "bill", "weekly", 0, -40.0, "2026-05-26")
+    events = project([groceries, rent, pay], pd.Timestamp("2026-05-31"), 7)
+    assert [event.description for event in events] == ["SALARY", "RENT", "KROGER"]

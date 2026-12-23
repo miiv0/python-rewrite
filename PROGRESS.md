@@ -45,7 +45,12 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 ### Database layer (Days 22 to 26)
 
 ## Now
-**Dec 23: Block A done, 40/40 tests pass.** Next: commit, then Block B (project future events), then add the old program's extra rules so the item list matches. Block A was: Tests are written: `test_recurring.py` (21 tests) plus 2 `rows` tests in `test_ledger.py`. My pieces:
+**Dec 23: Block B started.** Tests are written: 11 new ones in `test_recurring.py` (`FutureEvent` and `project`). I'm writing:
+1. ⬜ `FutureEvent` (plain class: day, date, description, kind, amount + `__repr__`)
+2. ⬜ `project(items, origin, horizon)` → list of FutureEvents
+After that: compare with the old run, and add the old program's extra rules so the item list matches.
+
+Block A was: Tests are written: `test_recurring.py` (21 tests) plus 2 `rows` tests in `test_ledger.py`. My pieces:
 1. ✅ `rows` property on `MemberHistory`
 2. ✅ `RecurringItem` (plain class + `__repr__`), plus `pass` placeholders for 3 and 4
 3. ✅ `find_candidates(history)` (7/7)
@@ -63,6 +68,7 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 - What does "normalize the account name" mean? Work it out after the drop test passes.
 
 ## Decisions
+- **Dec 23, Block B scope:** day 0 = the day after origin, and the window includes origin + horizon. Monthly items clamp to short months, income moves back off weekends (bills don't), weekly/biweekly step from `last_seen`, sorted by day then income first. Later, for parity: the old program also looks one month past the window, so a payday on the 1st of the next month that falls on a weekend can move back into the window.
 - **Dec 22, Block A scope:** weekly, biweekly and monthly only, with occurrence minimums 6/4/3 and the still-active rule (≤ 1.5 × period + 3 days). The amount is the plain median. Left for later, to match the old program: the twice-a-month and last-business-day rules, the "≥ 75% of gaps" check, the cv > 0.40 skip, and the cv-based amount rule.
 - **Dec 22:** Don't open and save `members_ledger.xlsx` in Excel or Numbers: a re-save turned every PostedDate into text. The original is `../python-finance/data/members_ledger.xlsx` (123 KB).
 - **Dec 22:** `members_ledger.xlsx` is fake data, so tests read it directly (no temp workbooks). It lives in the project root. Real numbers: 2390 Ledger rows, members A to E, accounts CHK and SAV, 0 blank MemberIDs.
