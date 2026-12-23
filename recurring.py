@@ -1,6 +1,7 @@
 import pandas as pd
 
-from ledger import MemberHistory
+PERIOD = {"weekly": 7, "biweekly": 14, "monthly": 30}
+NEEDED = {"weekly": 6, "biweekly": 4, "monthly": 3}
 
 class RecurringItem():
     def __init__(self, description, kind, cadence, period_days, day_of_month, amount, occurrences, last_seen):
@@ -33,5 +34,27 @@ def find_candidates(history):
     return candidates
 
 def detect(history):
-    pass
+    found = []
+    for description, kind, group in find_candidates(history):
+        gap = group["PostedDate"].diff().dt.days.dropna().median()
+        days = group["PostedDate"].dt.day
+        if 6 <= gap <= 8:
+            cadence = "weekly"
+            day = 0
+        elif 13 <= gap <= 15:
+            cadence = "biweekly"
+            day = 0
+        elif 27 <= gap <= 34 and days.std(ddof=0) <= 2.5:
+            cadence = "monthly"
+            day = round(days.median())
+        else:
+            continue
+        if len(group) < NEEDED[cadence]:
+            continue
+        last_seen = group["PostedDate"].max()
+        if (history.last_date - last_seen).days > 1.5 * PERIOD[cadence] + 3:
+            continue
+        found.append(RecurringItem(description, kind, cadence, PERIOD[cadence], day, group["Amount"].median(), len(group), last_seen))
+    return found
+        
 

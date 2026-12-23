@@ -31,7 +31,7 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 - [ ] 2f `load_histories`: one MemberHistory per member, tested against `members_ledger.xlsx` (members A to E) (Day 8)
 
 ### Step 3: recurring.py (Day 5, Tue Dec 22)
-- [ ] **Block A:** detect repeated items. Group by description and category, work out the cadence (weekly, biweekly, monthly), typical day of month, and amount. A `RecurringItem` class holds one. Tests first, with synthetic histories.
+- [x] **Block A:** detect repeated items. Group by description and category, work out the cadence (weekly, biweekly, monthly), typical day of month, and amount. A `RecurringItem` class holds one. Tests first, with synthetic histories.
 - [ ] **Block B:** project future events. From the items and a start date, list the dated bills and paydays for the next N days. Handle short months, twice-monthly pay, last business day, and items seen only once.
 - [ ] Block B: compare with the old run (same member, same item list?). Log mismatches as tests.
 
@@ -45,17 +45,18 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 ### Database layer (Days 22 to 26)
 
 ## Now
-**Tue Dec 22:** 2e done (17/17). Working on Block A. Tests are written: `test_recurring.py` (21 tests) plus 2 `rows` tests in `test_ledger.py`. My pieces:
+**Dec 23: Block A done, 40/40 tests pass.** Next: commit, then Block B (project future events), then add the old program's extra rules so the item list matches. Block A was: Tests are written: `test_recurring.py` (21 tests) plus 2 `rows` tests in `test_ledger.py`. My pieces:
 1. ✅ `rows` property on `MemberHistory`
 2. ✅ `RecurringItem` (plain class + `__repr__`), plus `pass` placeholders for 3 and 4
 3. ✅ `find_candidates(history)` (7/7)
-4. ⬜ `detect(history)`, next up (12 tests)
+4. ✅ `detect(history)` (12/12)
 
 ## Session log
 - **Dec 22:** created this file. Done so far: Step 1, 2b, 2c (last commit `00d496e`). 2e done: `load_ledger` written by me, 16/17 tests pass. The 17th fails only because `members_ledger.xlsx` was re-saved at 5:38 PM with dates as text; it passes on the original copy. `LEDGER_PATH` now lives in `settings.py`.
 
 - **Dec 23:** pieces 1–2 of Block A done, 21 passed / 19 failing (the 19 are `find_candidates` and `detect`, not written yet). Lessons: save before running pytest; methods go inside the class with `self`, stand-alone functions go at the left margin without it; `__repr__` returns one string.
 - **Dec 23:** piece 3 done, 28 passed / 12 failing (all `detect`). Lessons: compare a column with `group["Amount"]`, not the whole table; wrap a per-row comparison in `( ).all()` to get one True/False; `append` takes one item, so wrap several values in a tuple.
+- **Dec 23:** Block A done, 40/40. On the real ledger `detect` finds 42 items (A 12, B 8, C 8, D 7, E 7); the old program finds 38. The difference is expected from the rules left out (see Decisions), e.g. GLOBEX payroll is last-business-day in the old program, and some weekly card spending (CHIPOTLE) is probably dropped there by the cv or 75%-of-gaps rules.
 
 ## Open questions / fuzzy list
 - ~~Ledger sheet names~~ Answered: the sheet is `Ledger`, and the columns that matter for 2e are `MemberID` and `Account`.
