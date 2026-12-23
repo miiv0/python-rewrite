@@ -45,15 +45,23 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 ### Database layer (Days 22 to 26)
 
 ## Now
-**Tue Dec 22:** 2e done, 17/17 tests pass. Next: commit the restored workbook, then Block A (recurring detection).
+**Tue Dec 22:** 2e done (17/17). Working on Block A. Tests are written: `test_recurring.py` (21 tests) plus 2 `rows` tests in `test_ledger.py`. My pieces:
+1. ✅ `rows` property on `MemberHistory`
+2. ✅ `RecurringItem` (plain class + `__repr__`), plus `pass` placeholders for 3 and 4
+3. ✅ `find_candidates(history)` (7/7)
+4. ⬜ `detect(history)`, next up (12 tests)
 
 ## Session log
 - **Dec 22:** created this file. Done so far: Step 1, 2b, 2c (last commit `00d496e`). 2e done: `load_ledger` written by me, 16/17 tests pass. The 17th fails only because `members_ledger.xlsx` was re-saved at 5:38 PM with dates as text; it passes on the original copy. `LEDGER_PATH` now lives in `settings.py`.
+
+- **Dec 23:** pieces 1–2 of Block A done, 21 passed / 19 failing (the 19 are `find_candidates` and `detect`, not written yet). Lessons: save before running pytest; methods go inside the class with `self`, stand-alone functions go at the left margin without it; `__repr__` returns one string.
+- **Dec 23:** piece 3 done, 28 passed / 12 failing (all `detect`). Lessons: compare a column with `group["Amount"]`, not the whole table; wrap a per-row comparison in `( ).all()` to get one True/False; `append` takes one item, so wrap several values in a tuple.
 
 ## Open questions / fuzzy list
 - ~~Ledger sheet names~~ Answered: the sheet is `Ledger`, and the columns that matter for 2e are `MemberID` and `Account`.
 - What does "normalize the account name" mean? Work it out after the drop test passes.
 
 ## Decisions
+- **Dec 22, Block A scope:** weekly, biweekly and monthly only, with occurrence minimums 6/4/3 and the still-active rule (≤ 1.5 × period + 3 days). The amount is the plain median. Left for later, to match the old program: the twice-a-month and last-business-day rules, the "≥ 75% of gaps" check, the cv > 0.40 skip, and the cv-based amount rule.
 - **Dec 22:** Don't open and save `members_ledger.xlsx` in Excel or Numbers: a re-save turned every PostedDate into text. The original is `../python-finance/data/members_ledger.xlsx` (123 KB).
 - **Dec 22:** `members_ledger.xlsx` is fake data, so tests read it directly (no temp workbooks). It lives in the project root. Real numbers: 2390 Ledger rows, members A to E, accounts CHK and SAV, 0 blank MemberIDs.

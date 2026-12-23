@@ -29,6 +29,10 @@ class MemberHistory():
         a = self._rows[self._rows["PostedDate"] <= origin]
         return MemberHistory(self.profile, rows=a)
 
+    @property
+    def rows(self):
+        return self._rows
+
 def load_ledger(path):
     ledger = pd.read_excel(path, sheet_name="Ledger").dropna(subset=["MemberID"])
     ledger["Account"] = ledger["Account"].str.upper()

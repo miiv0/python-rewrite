@@ -50,6 +50,17 @@ def test_last_date_is_latest_posted_date():
     assert history.last_date == pd.Timestamp("2026-01-26")
 
 
+def test_rows_gives_the_transactions():
+    history = make_history()
+    assert list(history.rows["Description"]) == ["KROGER", "PAYCHECK", "RENT", "SHELL OIL"]
+
+
+def test_rows_of_up_to_are_filtered():
+    history = make_history()
+    earlier = history.up_to(pd.Timestamp("2026-01-15"))
+    assert list(earlier.rows["Description"]) == ["KROGER", "PAYCHECK"]
+
+
 def test_up_to_drops_later_rows():
     history = make_history()
     earlier = history.up_to(pd.Timestamp("2026-01-15"))
