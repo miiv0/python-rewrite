@@ -32,7 +32,7 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 
 ### Step 3: recurring.py (Day 5, Tue Dec 22)
 - [x] **Block A:** detect repeated items. Group by description and category, work out the cadence (weekly, biweekly, monthly), typical day of month, and amount. A `RecurringItem` class holds one. Tests first, with synthetic histories.
-- [ ] **Block B:** project future events. From the items and a start date, list the dated bills and paydays for the next N days. Handle short months, twice-monthly pay, last business day, and items seen only once.
+- [x] **Block B:** project future events. From the items and a start date, list the dated bills and paydays for the next N days. Handle short months, twice-monthly pay, last business day, and items seen only once.
 - [ ] Block B: compare with the old run (same member, same item list?). Log mismatches as tests.
 
 ### Step 4: everyday.py (Day 6) and forecast.py (Day 7)
@@ -45,9 +45,9 @@ Update it at the end of every session: tick what's done, move "Now" forward, add
 ### Database layer (Days 22 to 26)
 
 ## Now
-**Dec 23: Block B started.** Tests are written: 11 new ones in `test_recurring.py` (`FutureEvent` and `project`). I'm writing:
-1. ⬜ `FutureEvent` (plain class: day, date, description, kind, amount + `__repr__`)
-2. ⬜ `project(items, origin, horizon)` → list of FutureEvents
+**Dec 31: Block B code done, 51/51 tests pass.** Next: commit; optional "compare with your old run" (Block B item 2); then Step 4, everyday.py (Day 6). Block B was: Tests are written: 11 new ones in `test_recurring.py` (`FutureEvent` and `project`). I'm writing:
+1. ✅ `FutureEvent` (plain class: day, date, description, kind, amount + `__repr__`)
+2. ✅ `project(items, origin, horizon)`: I wrote A and most of B; Claude fixed B and wrote C (monthly) and D (sort) on request.
 After that: compare with the old run, and add the old program's extra rules so the item list matches.
 
 Block A was: Tests are written: `test_recurring.py` (21 tests) plus 2 `rows` tests in `test_ledger.py`. My pieces:
@@ -62,6 +62,8 @@ Block A was: Tests are written: `test_recurring.py` (21 tests) plus 2 `rows` tes
 - **Dec 23:** pieces 1–2 of Block A done, 21 passed / 19 failing (the 19 are `find_candidates` and `detect`, not written yet). Lessons: save before running pytest; methods go inside the class with `self`, stand-alone functions go at the left margin without it; `__repr__` returns one string.
 - **Dec 23:** piece 3 done, 28 passed / 12 failing (all `detect`). Lessons: compare a column with `group["Amount"]`, not the whole table; wrap a per-row comparison in `( ).all()` to get one True/False; `append` takes one item, so wrap several values in a tuple.
 - **Dec 23:** Block A done, 40/40. On the real ledger `detect` finds 42 items (A 12, B 8, C 8, D 7, E 7); the old program finds 38. The difference is expected from the rules left out (see Decisions), e.g. GLOBEX payroll is last-business-day in the old program, and some weekly card spending (CHIPOTLE) is probably dropped there by the cv or 75%-of-gaps rules.
+- **Dec 31:** Block B: `FutureEvent` done; `project` steps A–C done, 50 passed / 1 failing (the sort test). Lessons: `-k` is a pytest option, not its own command; building an object without `append` throws it away; the window check is `date >= first`.
+- **Dec 31:** Block B done, 51/51. Member A from 2026-10-26, 35 days: 21 events; the old program has 12. ACME payroll lands on Fri 11-06 in both. The extra events are the weekly card spending (CHIPOTLE, ALDI) that the old program's extra detect rules would drop.
 
 ## Open questions / fuzzy list
 - ~~Ledger sheet names~~ Answered: the sheet is `Ledger`, and the columns that matter for 2e are `MemberID` and `Account`.

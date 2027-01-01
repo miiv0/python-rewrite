@@ -77,7 +77,16 @@ def project(items, origin, horizon):
         if item.cadence != "monthly":
             date = item.last_seen + pd.Timedelta(days=item.period_days)
             while date <= last:
-                if date >= last:
-                    FutureEvent((date - origin).days - 1, date, item.description, item.kind, item.amount)
+                if date >= first:
+                    events.append(FutureEvent((date - origin).days - 1, date, item.description, item.kind, item.amount))
                 date = date + pd.Timedelta(days=item.period_days)
-    return events
+        else:
+            for month in pd.period_range(first, last, freq="M"):
+                day = min(item.day_of_month, month.days_in_month)
+                date = pd.Timestamp(month.year, month.month, day)
+                if item.kind == "income":
+                    while date.weekday() >= 5:
+                        date = date - pd.Timedelta(days=1)
+                if first <= date <= last:
+                    events.append(FutureEvent((date - origin).days - 1, date, item.description, item.kind, item.amount))
+    return sorted(events, key=lambda e: (e.day, -e.amount))
