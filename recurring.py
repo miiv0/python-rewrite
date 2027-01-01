@@ -17,6 +17,18 @@ class RecurringItem():
     def __repr__(self):
         return f"RecurringItem(description={self.description}, cadence={self.cadence})"
 
+class FutureEvent():
+    def __init__(self, day, date, description, kind, amount):
+        self.day = day
+        self.date = date
+        self.description = description
+        self.kind = kind
+        self.amount = amount
+
+    def __repr__(self):
+        date = self.date.date()
+        return f"FutureEvent(description={self.description}, date={date})"
+
 def find_candidates(history):
     rows = history.rows[history.rows["Account"] == "CHK"]
     rows = rows[~rows["Category"].isin(["Fee", "Loan proceeds"])]
@@ -56,5 +68,16 @@ def detect(history):
             continue
         found.append(RecurringItem(description, kind, cadence, PERIOD[cadence], day, group["Amount"].median(), len(group), last_seen))
     return found
-        
 
+def project(items, origin, horizon):
+    first = origin + pd.Timedelta(days=1)
+    last = origin + pd.Timedelta(days=horizon)
+    events = []
+    for item in items:
+        if item.cadence != "monthly":
+            date = item.last_seen + pd.Timedelta(days=item.period_days)
+            while date <= last:
+                if date >= last:
+                    FutureEvent((date - origin).days - 1, date, item.description, item.kind, item.amount)
+                date = date + pd.Timedelta(days=item.period_days)
+    return events
