@@ -1,7 +1,7 @@
 import pandas as pd
 
 from ledger import MemberHistory, MemberProfile
-from recurring import FutureEvent, RecurringItem, detect, find_candidates, project
+from recurring import FutureEvent, RecurringItem, business_month_end, detect, find_candidates, project
 
 
 def history_from(transactions, account="CHK"):
@@ -291,3 +291,96 @@ def test_project_sorts_by_day_then_income_first():
     groceries = item("KROGER", "bill", "weekly", 0, -40.0, "2026-05-26")
     events = project([groceries, rent, pay], pd.Timestamp("2026-05-31"), 7)
     assert [event.description for event in events] == ["SALARY", "RENT", "KROGER"]
+
+
+def test_recurring_item_last_business_day_defaults_to_false():
+    rent = RecurringItem("RENT", "bill", "monthly", 30, 1, -1100.0, 4, pd.Timestamp("2026-04-01"))
+    assert rent.last_business_day is False
+
+
+def test_recurring_item_can_be_last_business_day():
+    pay = RecurringItem("GLOBEX", "income", "monthly", 30, 31, 5200.0, 4, pd.Timestamp("2026-04-30"), True)
+    assert pay.last_business_day is True
+
+
+def test_business_month_end_on_a_weekday():
+    assert business_month_end(pd.Timestamp("2026-03-10")) == pd.Timestamp("2026-03-31")
+
+
+def test_business_month_end_moves_back_off_weekend():
+    assert business_month_end(pd.Timestamp("2026-01-10")) == pd.Timestamp("2026-01-30")
+    assert business_month_end(pd.Timestamp("2026-05-02")) == pd.Timestamp("2026-05-29")
+
+
+def test_detect_payroll_on_last_business_day():
+    history = history_from([
+        ("2026-01-30", "GLOBEX PAYROLL", "Income", 5200.00),
+        ("2026-02-27", "GLOBEX PAYROLL", "Income", 5200.00),
+        ("2026-03-31", "GLOBEX PAYROLL", "Income", 5200.00),
+        ("2026-04-30", "GLOBEX PAYROLL", "Income", 5200.00),
+    ])
+    [item] = detect(history)
+    assert item.cadence == "monthly"
+    assert item.day_of_month == 31
+    assert item.last_business_day is True
+
+
+def test_detect_month_end_bill_is_not_last_business_day():
+    history = history_from([
+        ("2026-01-30", "CARD PAYMENT", "Bills", -200.00),
+        ("2026-02-27", "CARD PAYMENT", "Bills", -200.00),
+        ("2026-03-31", "CARD PAYMENT", "Bills", -200.00),
+        ("2026-04-30", "CARD PAYMENT", "Bills", -200.00),
+    ])
+    [item] = detect(history)
+    assert item.cadence == "monthly"
+    assert item.day_of_month == 30
+    assert item.last_business_day is False
+
+
+def test_project_last_business_day_payroll():
+    pay = RecurringItem("GLOBEX", "income", "monthly", 30, 31, 5200.0, 4, pd.Timestamp("2026-04-30"), True)
+    events = project([pay], pd.Timestamp("2026-04-15"), 60)
+    assert dates(events) == ["2026-04-30", "2026-05-29"]
+    assert [event.day for event in events] == [14, 43]
+
+
+def test_detect_twice_monthly_pay():
+    history = history_from([
+        ("2026-01-01", "SALARY", "Income", 2000.00), ("2026-01-15", "SALARY", "Income", 2000.00),
+        ("2026-02-01", "SALARY", "Income", 2000.00), ("2026-02-15", "SALARY", "Income", 2000.00),
+        ("2026-03-01", "SALARY", "Income", 2000.00), ("2026-03-15", "SALARY", "Income", 2000.00),
+        ("2026-04-01", "SALARY", "Income", 2000.00), ("2026-04-15", "SALARY", "Income", 2000.00),
+    ])
+    items = detect(history)
+    assert [item.description for item in items] == ["SALARY", "SALARY"]
+    assert [item.cadence for item in items] == ["monthly", "monthly"]
+    assert [item.day_of_month for item in items] == [1, 15]
+    assert [item.occurrences for item in items] == [8, 8]
+
+
+def test_detect_twice_monthly_uses_typical_days():
+    history = history_from([
+        ("2026-01-14", "PAY", "Income", 1800.00), ("2026-01-30", "PAY", "Income", 1800.00),
+        ("2026-02-15", "PAY", "Income", 1800.00), ("2026-02-27", "PAY", "Income", 1800.00),
+        ("2026-03-16", "PAY", "Income", 1800.00), ("2026-03-31", "PAY", "Income", 1800.00),
+        ("2026-04-15", "PAY", "Income", 1800.00), ("2026-04-30", "PAY", "Income", 1800.00),
+    ])
+    assert [item.day_of_month for item in detect(history)] == [15, 30]
+
+
+def test_detect_twice_monthly_needs_steady_days():
+    history = history_from([
+        ("2026-01-01", "SIDE GIG", "Income", 300.00), ("2026-01-15", "SIDE GIG", "Income", 300.00),
+        ("2026-02-08", "SIDE GIG", "Income", 300.00), ("2026-02-20", "SIDE GIG", "Income", 300.00),
+        ("2026-03-01", "SIDE GIG", "Income", 300.00), ("2026-03-15", "SIDE GIG", "Income", 300.00),
+        ("2026-04-10", "SIDE GIG", "Income", 300.00), ("2026-04-25", "SIDE GIG", "Income", 300.00),
+    ])
+    [item] = detect(history)
+    assert item.cadence == "biweekly"
+
+
+def test_project_weekly_item_last_seen_long_ago():
+    groceries = item("KROGER", "bill", "weekly", 0, -40.0, "2026-01-05")
+    events = project([groceries], pd.Timestamp("2026-03-04"), 14)
+    assert dates(events) == ["2026-03-09", "2026-03-16"]
